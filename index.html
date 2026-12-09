@@ -742,7 +742,7 @@
         serverTimestamp,
       } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
-      const FALLBACK_CONFIG = {
+      const firebaseConfig = {
         projectId: 'iron-analyst-56gf7',
         appId: '1:293965021364:web:1d66451414f1aec06997e1',
         apiKey: 'AIzaSyDzP9LzSYnvF-QU4_9tCZoDkLnnb88B_Z4',
@@ -752,19 +752,6 @@
         messagingSenderId: '293965021364',
       };
 
-      async function loadFirebaseConfig() {
-        try {
-          const response = await fetch('/firebase-applet-config.json');
-          if (response.ok) {
-            return await response.json();
-          }
-        } catch {
-          // file:// 또는 정적 단독 실행 환경에서는 내장 설정 사용
-        }
-        return FALLBACK_CONFIG;
-      }
-
-      const firebaseConfig = await loadFirebaseConfig();
       const app = initializeApp(firebaseConfig);
       const auth = getAuth(app);
       const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -817,6 +804,7 @@
       });
 
       const authZone = document.getElementById('auth-zone');
+      const initialLoginBtn = document.getElementById('login-btn');
       const registerForm = document.getElementById('register-form');
       const registerErrorEl = document.getElementById('register-error');
       const registerSubmitBtn = document.getElementById('register-submit-btn');
@@ -860,9 +848,19 @@
         try {
           await signInWithPopup(auth, googleProvider);
         } catch (err) {
+          if (err && err.code === 'auth/unauthorized-domain') {
+            showGlobalError(
+              `현재 도메인(${window.location.hostname})이 Firebase Authentication 승인된 도메인에 등록되어 있지 않습니다. Firebase 콘솔 > Authentication > 설정 > 승인된 도메인에 추가해 주세요.`
+            );
+            return;
+          }
           const msg = err instanceof Error ? err.message : '로그인에 실패했습니다.';
           showGlobalError('로그인 오류: ' + msg);
         }
+      }
+
+      if (initialLoginBtn) {
+        initialLoginBtn.addEventListener('click', triggerGoogleLogin);
       }
 
       function renderAuthZone() {
